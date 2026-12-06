@@ -29,17 +29,19 @@ jobs:
           # (Optional) Restart the Remote Desktop service to ensure changes take effect
           Restart-Service -Name TermService -Force
 
-      - name: Create RDP User with Simple Password
+      - name: Create RDP User with 4-Digit Password
         run: |
-          # Simple password (Windows policy ke liye): 8 characters, letters + numbers
-          $upper  = [char[]](65..90)
-          $lower  = [char[]](97..122)
-          $number = [char[]](48..57)
-          $raw  = @()
-          $raw += $upper  | Get-Random -Count 4
-          $raw += $lower  | Get-Random -Count 2
-          $raw += $number | Get-Random -Count 2
-          $password = -join ($raw | Sort-Object { Get-Random })
+          # Windows password policy band karo taake chhota password allow ho
+          secedit /export /cfg "$env:TEMP\secpol.cfg" | Out-Null
+          (Get-Content "$env:TEMP\secpol.cfg") `
+            -replace 'PasswordComplexity\s*=\s*\d+', 'PasswordComplexity = 0' `
+            -replace 'MinimumPasswordLength\s*=\s*\d+', 'MinimumPasswordLength = 0' |
+            Out-File "$env:TEMP\secpol.cfg" -Encoding unicode
+          secedit /configure /db "$env:windir\security\local.sdb" /cfg "$env:TEMP\secpol.cfg" /areas SECURITYPOLICY | Out-Null
+          Remove-Item "$env:TEMP\secpol.cfg" -Force
+
+          # Password: sirf 4 numbers
+          $password = "{0:D4}" -f (Get-Random -Minimum 0 -Maximum 10000)
 
           $securePass = ConvertTo-SecureString $password -AsPlainText -Force
           New-LocalUser -Name "RDP" -Password $securePass -AccountNeverExpires
