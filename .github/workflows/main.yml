@@ -29,18 +29,11 @@ jobs:
           # (Optional) Restart the Remote Desktop service to ensure changes take effect
           Restart-Service -Name TermService -Force
 
-      - name: Create RDP User with Simple Password
+      - name: Create RDP User with 6-Letter Password
         run: |
-          # Simple password: only letters and numbers (no special characters)
-          $upper  = [char[]](65..90)    # A-Z
-          $lower  = [char[]](97..122)   # a-z
-          $number = [char[]](48..57)    # 0-9
-
-          $rawPassword = @()
-          $rawPassword += $upper  | Get-Random -Count 6
-          $rawPassword += $lower  | Get-Random -Count 5
-          $rawPassword += $number | Get-Random -Count 5
-          $password = -join ($rawPassword | Sort-Object { Get-Random })
+          # Password: sirf 6 capital letters (A-Z)
+          $upper = [char[]](65..90)
+          $password = -join ($upper | Get-Random -Count 6)
 
           $securePass = ConvertTo-SecureString $password -AsPlainText -Force
           New-LocalUser -Name "RDP" -Password $securePass -AccountNeverExpires
